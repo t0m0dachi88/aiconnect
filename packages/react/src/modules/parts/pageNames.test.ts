@@ -63,8 +63,9 @@ test('a whole address of the site reads as its page, and one of another site sta
 
 test('a price by month, a date, a file, an address of an API and a link with words stay as written', () => {
   const kept = [
-    '1 200 €/month', '1 200 € /month', '$20 /mo', 'On 24/12/2026', 'and/or', 'km/h', 'Edit /etc/hosts',
-    'See /src/app.ts', 'Call POST /homes/new', 'Call /api/homes', 'Call /v1/books',
+    '1 200 €/month', '1 200 € /month', '$20 /mo', '20 USD /month', '90 km /h', 'On 24/12/2026', 'and/or', 'km/h',
+    'Edit /etc/hosts', 'See /src/app.ts', 'Call POST /homes/new', 'Call /api/homes', 'Call /v1/books',
+    'Available in (US)/EU regions', 'Choose "Yes"/No',
   ];
   for (const text of kept) {
     assert.equal(shown(text), text);
@@ -73,6 +74,17 @@ test('a price by month, a date, a file, an address of an API and a link with wor
   assert.equal(shown('Write on [contact](/contact)'), 'Write on [contact](/contact)');
   assert.deepEqual([...pageTitles('Send POST /orders/new or GET /v1/books. The guide is on /guide.', []).keys()],
     ['/guide']);
+});
+
+test('a slash after bold, code or closing punctuation stays text, while a path after opening punctuation links', () => {
+  assert.equal(shown('The Pro plan costs **20 €**/month.'), 'The Pro plan costs 20 €/month.');
+  assert.equal(shown('Works with **ChatGPT**/Claude.'), 'Works with ChatGPT/Claude.');
+  assert.equal(shown('Send **POST** /orders to create one.'), 'Send POST /orders to create one.');
+  assert.equal(shown('Send `POST` `/orders` now.'), 'Send POST /orders now.');
+  assert.equal(shown('Born **24**/12/2026.'), 'Born 24/12/2026.');
+  assert.equal(shown('Open (/projects/new) today.'), 'Open ([New projects](/projects/new)) today.');
+  assert.equal(shown('Visit "/sell" now.'), 'Visit "[Sell with us](/sell)" now.');
+  assert.equal(shown('In 2026 on /projects/new.'), 'In 2026 on [New projects](/projects/new).');
 });
 
 test('a list, a table and a quotation name their pages too', () => {
@@ -85,6 +97,11 @@ test('a list, a table and a quotation name their pages too', () => {
 test('while an answer streams, a path waits until it is whole', () => {
   assert.equal(withoutPartialPath('Look at /proj'), 'Look at ');
   assert.equal(withoutPartialPath('Look at /'), 'Look at ');
+  assert.equal(withoutPartialPath('Look at **/proj'), 'Look at **');
   assert.equal(withoutPartialPath('Look at /projects/new now'), 'Look at /projects/new now');
   assert.equal(withoutPartialPath('It costs 20 €/mon'), 'It costs 20 €/mon');
+  assert.equal(withoutPartialPath('It costs **20 €**/mon'), 'It costs **20 €**/mon');
+  assert.equal(withoutPartialPath('Works with **ChatGPT**/Cla'), 'Works with **ChatGPT**/Cla');
+  assert.equal(withoutPartialPath('Available in (US)/E'), 'Available in (US)/E');
+  assert.equal(withoutPartialPath('Speed limit is 90 km /h'), 'Speed limit is 90 km /h');
 });
