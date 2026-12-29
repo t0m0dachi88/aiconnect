@@ -25,11 +25,10 @@ const LINK = /\[([^\]\n]{1,200})\]\(\s*<?((?:https?:\/)?\/[^\s)>]+)/g;
 // What marks a path as an address of an API: the method written before it, or how it starts.
 const METHOD = /\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+$/;
 const API = /^\/(?:api|v\d+)(?:\/|$)/i;
-// A price or a number just before the slash, whose unit follows it: `1 200 €/month`, `20 USD /month`, `90 km /h`.
+// A price or a number just before the slash, whose unit follows it: `1 200 €/month`, `$20 /mo`.
 const AMOUNT = /[\p{N}\p{Sc}%]\s*$/u;
-const CURRENCY_AMOUNT = /\p{N}\s+[A-Z]{3}\s+$/u;
-const UNIT_AMOUNT = /\p{N}\s*(?:km|mi|m|cm|mm|kg|g|mg|lb|oz|l|ml|ms|kb|mb|gb|tb|px|pt|hz|kw|mw)\s+$/iu;
-// A slash glued directly to a word, number, closing delimiter or closing quote is an alternative or unit, not a path.
+// A slash glued to a letter, a digit, a closing bracket or quote, a currency sign or `%` writes two words as one or a
+// unit, as in `**ChatGPT**/Claude`, `**20 €**/month` and `(US)/EU`, whatever bold or code holds the words before it.
 const GLUED = /(?:[\p{L}\p{N}/.:_~)\]}”’\p{Sc}%-]|[\p{L}\p{N}]["'])$/u;
 // A file: under a folder at the root of a disk, or with the extension of a source or a data file.
 const DISK_FOLDER = /^\/(?:bin|dev|etc|home|opt|private|proc|root|src|tmp|usr|users|var)(?:\/|$)/i;
@@ -45,15 +44,10 @@ function withoutEnd(path: string): string {
   return path.slice(0, end);
 }
 
-function isRateBefore(before: string): boolean {
-  const tail = before.slice(-12);
-  return AMOUNT.test(before.slice(-4)) || CURRENCY_AMOUNT.test(tail) || UNIT_AMOUNT.test(tail);
-}
-
 // Whether the path that follows `before` in a text is one of a page.
 const isPage = (path: string, before = ''): boolean => (
   path !== '' && !GLUED.test(before) && ![API, DISK_FOLDER, FILE_NAME].some((other) => other.test(path))
-    && !METHOD.test(before.slice(-12)) && !isRateBefore(before)
+    && !METHOD.test(before.slice(-12)) && !AMOUNT.test(before.slice(-4))
 );
 
 // A path from the site's root, or a whole address, as opposed to words or an address read from the current page.
@@ -180,7 +174,8 @@ function namedCode(
   return PATH_ALONE.test(path) && isPage(path, preceding) ? [pageLink(path, names, said)] : [run];
 }
 
-// Carries the plain text of earlier sibling runs so a slash after bold text, code or an HTTP method stays text.
+// namedRuns gives each run the plain text of the runs before it in the block, so a slash after bold words or code
+// stays text (`**20 €**/month`), and so does a path after a method in bold or code (`**POST** /orders`).
 function namedRuns(runs: InlineRun[], names: PageNames, said: string, preceding = ''): InlineRun[] {
   let before = preceding;
   return runs.flatMap((run): InlineRun[] => {
@@ -226,6 +221,6 @@ export function withoutPartialPath(text: string): string {
   const written = PARTIAL_PATH.exec(text)?.[0];
   const before = written ? text.slice(0, -written.length) : text;
   const plain = before.replace(/[*_~]+$/g, '');
-  return written && (written === '/' ? !GLUED.test(plain) && !isRateBefore(plain) : isPage(written, plain))
+  return written && (written === '/' ? !GLUED.test(plain) && !AMOUNT.test(plain.slice(-4)) : isPage(written, plain))
     ? before : text;
 }

@@ -63,9 +63,9 @@ test('a whole address of the site reads as its page, and one of another site sta
 
 test('a price by month, a date, a file, an address of an API and a link with words stay as written', () => {
   const kept = [
-    '1 200 €/month', '1 200 € /month', '$20 /mo', '20 USD /month', '90 km /h', 'On 24/12/2026', 'and/or', 'km/h',
-    'Edit /etc/hosts', 'See /src/app.ts', 'Call POST /homes/new', 'Call /api/homes', 'Call /v1/books',
-    'Available in (US)/EU regions', 'Choose "Yes"/No',
+    '1 200 €/month', '1 200 € /month', '$20 /mo', 'On 24/12/2026', 'and/or', 'km/h', '90 km/h', 'Edit /etc/hosts',
+    'See /src/app.ts', 'Call POST /homes/new', 'Call /api/homes', 'Call /v1/books', 'Available in (US)/EU regions',
+    'Choose "Yes"/No',
   ];
   for (const text of kept) {
     assert.equal(shown(text), text);
@@ -87,6 +87,11 @@ test('a slash after bold, code or closing punctuation stays text, while a path a
   assert.equal(shown('In 2026 on /projects/new.'), 'In 2026 on [New projects](/projects/new).');
 });
 
+test('a path after a number and a word still links, as in See 2 FAQ /projects/new', () => {
+  assert.equal(shown('See 2 FAQ /projects/new'), 'See 2 FAQ [New projects](/projects/new)');
+  assert.equal(shown('Our 3 kg /rentals offer'), 'Our 3 kg [this page](/rentals) offer');
+});
+
 test('a list, a table and a quotation name their pages too', () => {
   const [list] = answerBlocks('- /projects/new', false).map((block) => namePages(block, names));
   assert.equal(list.kind === 'list' && written(list.items[0].runs), '[New projects](/projects/new)');
@@ -103,5 +108,5 @@ test('while an answer streams, a path waits until it is whole', () => {
   assert.equal(withoutPartialPath('It costs **20 €**/mon'), 'It costs **20 €**/mon');
   assert.equal(withoutPartialPath('Works with **ChatGPT**/Cla'), 'Works with **ChatGPT**/Cla');
   assert.equal(withoutPartialPath('Available in (US)/E'), 'Available in (US)/E');
-  assert.equal(withoutPartialPath('Speed limit is 90 km /h'), 'Speed limit is 90 km /h');
+  assert.equal(withoutPartialPath('See 2 FAQ /proj'), 'See 2 FAQ ');
 });
